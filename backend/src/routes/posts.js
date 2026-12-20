@@ -2,12 +2,27 @@ const router = require('express').Router();
 const Post = require('../models/Post');
 const auth = require('../middleware/auth');
 
-// GET /api/posts?page=1&limit=10  -> paginated public feed (newest first)
+// Sort options for the feed tabs. Counts are computed from the embedded arrays;
+// _id is the final tie-breaker so pagination order stays stable.
+const SORTS = {
+  latest: { createdAt: -1, _id: -1 },
+  liked: { likeCount: -1, createdAt: -1, _id: -1 },
+  commented: { commentCount: -1, createdAt: -1, _id: -1 }
+};
+
+// GET /api/posts?page=1&limit=10&sort=latest|liked|commented  -> paginated public feed
 router.get('/', async (req, res) => {
   const page = Math.max(parseInt(req.query.page) || 1, 1);
   const limit = Math.min(Math.max(parseInt(req.query.limit) || 10, 1), 50);
+  const sort = SORTS[req.query.sort] || SORTS.latest;
+
   const [posts, total] = await Promise.all([
-    Post.find().sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+    Post.aggregate([
+      { $addFields: { likeCount: { $size: '$likes' }, commentCount: { $size: '$comments' } } },
+      { $sort: sort },
+      { $skip: (page - 1) * limit },
+      { $limit: limit }
+    ]),
     Post.countDocuments()
   ]);
   res.json({ posts, page, hasMore: page * limit < total });
