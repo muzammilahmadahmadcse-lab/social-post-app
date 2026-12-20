@@ -308,6 +308,7 @@ input:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3p
   .hide-sm { display: none; }
   .container { padding: 0 8px 90px; margin-top: 28px; }
   .tabs { margin: 2px 8px 0; }
+  .tab { font-size: 12px; padding: 8px 2px; }
   .card { border-radius: 14px; }
   .bottom-nav {
     display: flex;
